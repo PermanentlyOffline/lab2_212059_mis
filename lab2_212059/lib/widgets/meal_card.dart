@@ -1,42 +1,72 @@
 import 'package:flutter/material.dart';
 import '../models/meal.dart';
+import '../services/favorites_service.dart';
 
-class MealCard extends StatelessWidget {
+class MealCard extends StatefulWidget {
   final Meal meal;
   final VoidCallback onTap;
 
-  const MealCard({required this.meal, required this.onTap});
+  const MealCard({required this.meal, required this.onTap, Key? key}) : super(key: key);
 
   @override
+  State<MealCard> createState() => _MealCardState();
+}
+
+class _MealCardState extends State<MealCard> {
+  @override
   Widget build(BuildContext context) {
+    final favService = FavoritesService.instance;
+    final meal = widget.meal;
+
     return InkWell(
-      onTap: onTap,
+      onTap: widget.onTap,
       borderRadius: BorderRadius.circular(16),
-      splashColor: Colors.greenAccent.withOpacity(0.2),
       child: Container(
         decoration: BoxDecoration(
-          color: Color(0xFF1A1A1A),
+          color: const Color(0xFF1A1A1A),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: Colors.greenAccent.withOpacity(0.25), width: 1),
-          boxShadow: [BoxShadow(color: Colors.greenAccent.withOpacity(0.1), blurRadius: 6, offset: Offset(0,3))],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-              child: Image.network(meal.thumbnail, height: 120, fit: BoxFit.cover),
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                  child: Image.network(meal.thumbnail, height: 120, width: double.infinity, fit: BoxFit.cover),
+                ),
+                Positioned(
+                  top: 6,
+                  right: 6,
+                  child: IconButton(
+                    icon: Icon(
+                      favService.isFavorite(meal) ? Icons.favorite : Icons.favorite_border,
+                      color: Colors.redAccent,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        if (favService.isFavorite(meal)) {
+                          favService.removeFavorite(meal);
+                        } else {
+                          favService.addFavorite(meal);
+                        }
+                      });
+                    },
+                  ),
+                ),
+              ],
             ),
             Padding(
-              padding: const EdgeInsets.all(8.0),
+              padding: const EdgeInsets.all(8),
               child: Text(
                 meal.name,
-                style: TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold),
               ),
-            )
+            ),
           ],
         ),
       ),

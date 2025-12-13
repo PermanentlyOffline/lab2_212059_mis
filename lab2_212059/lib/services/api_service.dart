@@ -17,7 +17,9 @@ class ApiService {
   Future<List<Meal>> getMealsByCategory(String category) async {
     final response = await http.get(Uri.parse('$baseUrl/filter.php?c=$category'));
     final data = json.decode(response.body);
-    return (data['meals'] as List).map((json) => Meal.fromJson(json)).toList();
+    return (data['meals'] as List)
+        .map((json) => Meal.fromFilterJson(json))
+        .toList();
   }
 
   Future<Meal> getMealDetail(String id) async {

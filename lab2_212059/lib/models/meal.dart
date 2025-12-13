@@ -15,20 +15,33 @@ class Meal {
     this.youtube = '',
   });
 
+  /// Full meal detail (lookup, random, search)
   factory Meal.fromJson(Map<String, dynamic> json) {
     List<String> ingredients = [];
     for (int i = 1; i <= 20; i++) {
-      if (json['strIngredient$i'] != null && json['strIngredient$i'] != '') {
-        ingredients.add('${json['strIngredient$i']} - ${json['strMeasure$i']}');
+      final ingredient = json['strIngredient$i'];
+      final measure = json['strMeasure$i'];
+      if (ingredient != null && ingredient.isNotEmpty) {
+        ingredients.add('$ingredient - ${measure ?? ''}');
       }
     }
+
     return Meal(
-      id: json['idMeal'],
-      name: json['strMeal'],
-      thumbnail: json['strMealThumb'],
+      id: json['idMeal'] ?? '',
+      name: json['strMeal'] ?? '',
+      thumbnail: json['strMealThumb'] ?? '',
       instructions: json['strInstructions'] ?? '',
       ingredients: ingredients,
       youtube: json['strYoutube'] ?? '',
+    );
+  }
+
+  /// Lightweight meal from category filter
+  factory Meal.fromFilterJson(Map<String, dynamic> json) {
+    return Meal(
+      id: json['idMeal'] ?? '',
+      name: json['strMeal'] ?? '',
+      thumbnail: json['strMealThumb'] ?? '',
     );
   }
 }

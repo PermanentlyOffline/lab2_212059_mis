@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
-import '../services/api_service.dart';
 import '../models/meal.dart';
+import '../services/api_service.dart';
 import 'meal_detail_screen.dart';
+import '../widgets/meal_card.dart';
 
 class RandomMealScreen extends StatefulWidget {
-  const RandomMealScreen({Key? key}) : super(key: key);
-
   @override
   _RandomMealScreenState createState() => _RandomMealScreenState();
 }
 
 class _RandomMealScreenState extends State<RandomMealScreen> {
-  final ApiService apiService = ApiService();
   late Future<Meal> randomMeal;
+  final ApiService apiService = ApiService();
 
   @override
   void initState() {
@@ -22,47 +21,31 @@ class _RandomMealScreenState extends State<RandomMealScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Random Meal')),
-      body: FutureBuilder<Meal>(
-        future: randomMeal,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
-          }
-
-          final m = snapshot.data!;
-          return Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: Image.network(m.thumbnail, height: 200, fit: BoxFit.cover),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  m.name,
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 12),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => MealDetailScreen(mealId: m.id)),
-                    );
-                  },
-                  child: const Text('View Details'),
-                ),
-              ],
+    return FutureBuilder<Meal>(
+      future: randomMeal,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return Scaffold(
+              appBar: AppBar(),
+              body: Center(child: CircularProgressIndicator(color: Colors.greenAccent)));
+        } else if (snapshot.hasError) {
+          return Scaffold(
+              appBar: AppBar(),
+              body: Center(child: Text('Error: ${snapshot.error}', style: TextStyle(color: Colors.redAccent))));
+        } else {
+          final meal = snapshot.data!;
+          return Scaffold(
+            appBar: AppBar(title: Text('Random Meal', style: TextStyle(color: Colors.greenAccent))),
+            body: Padding(
+              padding: const EdgeInsets.all(12),
+              child: MealCard(
+                meal: meal,
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MealDetailScreen(mealId: meal.id))),
+              ),
             ),
           );
-        },
-      ),
+        }
+      },
     );
   }
 }

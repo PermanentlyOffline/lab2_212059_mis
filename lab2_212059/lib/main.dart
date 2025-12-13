@@ -1,60 +1,99 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'firebase_options.dart';
 import 'screens/categories_screen.dart';
+import 'services/notification_service.dart';
 
-void main() => runApp(const MyApp());
+// Background message handler
+Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
 
-class MyApp extends StatelessWidget {
-  const MyApp({Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Recipes App',
-      theme: ThemeData(
-        primarySwatch: Colors.orange,
-        textTheme: const TextTheme(
-          titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          bodyLarge: TextStyle(fontSize: 16),
-          bodyMedium: TextStyle(fontSize: 14),
-        ),
-      ),
-      home: CategoriesScreen(),
+  if (message.notification != null) {
+    await NotificationService().showNotification(
+      title: message.notification!.title ?? 'Нова порака',
+      body: message.notification!.body ?? '',
     );
   }
 }
 
-// Модел Meal
-class Meal {
-  final String id;
-  final String name;
-  final String thumbnail;
-  final String instructions;
-  final List<String> ingredients;
-  final String youtube;
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
 
-  Meal({
-    required this.id,
-    required this.name,
-    required this.thumbnail,
-    this.instructions = '',
-    this.ingredients = const [],
-    this.youtube = '',
-  });
+  await NotificationService().init();
 
-  factory Meal.fromJson(Map<String, dynamic> json) {
-    List<String> ingredients = [];
-    for (int i = 1; i <= 20; i++) {
-      if (json['strIngredient$i'] != null && json['strIngredient$i'] != '') {
-        ingredients.add('${json['strIngredient$i']} - ${json['strMeasure$i']}');
-      }
-    }
-    return Meal(
-      id: json['idMeal'],
-      name: json['strMeal'],
-      thumbnail: json['strMealThumb'],
-      instructions: json['strInstructions'] ?? '',
-      ingredients: ingredients,
-      youtube: json['strYoutube'] ?? '',
+  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Meal App',
+      theme: ThemeData(
+        brightness: Brightness.dark,
+        primaryColor: Colors.greenAccent,
+        scaffoldBackgroundColor: const Color(0xFF121212),
+        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF1A1A1A)),
+      ),
+      debugShowCheckedModeBanner: false,
+      home: const HomeScreen(),
     );
+  }
+}
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+
+    // Request notification permissions
+    FirebaseMessaging.instance.requestPermission(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
+
+    // Get the FCM token (optional, useful for testing)
+    FirebaseMessaging.instance.getToken().then((token) {
+      print("FCM Token: $token");
+    });
+
+    // Listen for foreground messages
+    FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+      if (message.notification != null) {
+        NotificationService().showNotification(
+          title: message.notification!.title ?? 'Нова порака',
+          body: message.notification!.body ?? '',
+        );
+      }
+    });
+
+    // TEST notification on startup
+    NotificationService().showNotification(
+      title: 'Тест нотификација',
+      body: 'Ова е тест на нотификациите',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CategoriesScreen();
   }
 }
